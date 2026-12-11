@@ -1,4 +1,4 @@
-package Logic;
+package logic;
 
 /**
  * Arah gerak di grid labirin.

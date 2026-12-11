@@ -1,7 +1,7 @@
 package entity;
 
-import Logic.Direction;
-import Logic.Maze;
+import logic.Direction;
+import logic.Maze;
 
 /**
  * Kontrak untuk entitas yang bisa bergerak.

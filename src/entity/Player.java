@@ -2,8 +2,9 @@ package entity;
 
 import java.awt.Color;
 import java.awt.Graphics;
-import Logic.Direction;
-import Logic.Maze;
+
+import logic.Direction;
+import logic.Maze;
 
 public class Player extends GameEntity implements Movable {
     private int steps;
