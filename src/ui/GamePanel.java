@@ -4,6 +4,7 @@ import entity.Finish;
 import entity.GameEntity;
 import entity.Player;
 import entity.Start;
+import logic.Cell;
 import logic.Direction;
 import logic.Maze;
 
@@ -14,6 +15,8 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,6 +43,12 @@ public class GamePanel extends JPanel {
         setBackground(Color.WHITE);
         setFocusable(true);
         setupKeyBindings();
+        addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentShown(ComponentEvent e) {
+                requestFocusInWindow();
+            }
+        });
         setMaze(maze);
     }
 
@@ -152,24 +161,31 @@ public class GamePanel extends JPanel {
     }
 
     private void drawWalls(Graphics2D g2) {
-        g2.setColor(new Color(40, 40, 40));
-        g2.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        int tebal = Math.max(2, Math.min(4, cellSize / 12));
+        g2.setColor(new Color(20, 20, 20));
+        g2.setStroke(new BasicStroke(tebal, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 
-        for (int r = 0; r < maze.getRows(); r++) {
-            for (int c = 0; c < maze.getCols(); c++) {
+        // Gambar tiap dinding sekali saja supaya garis tidak dobel:
+        // dinding atas & kiri tiap sel, plus sisi kanan/bawah hanya di kolom/baris terakhir.
+        int rows = maze.getRows();
+        int cols = maze.getCols();
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                Cell cell = maze.getCell(r, c);
                 int x = c * cellSize;
                 int y = r * cellSize;
-                if (!maze.canMove(r, c, Direction.UP)) {
+
+                if (cell.hasWall(Direction.UP)) {
                     g2.drawLine(x, y, x + cellSize, y);
                 }
-                if (!maze.canMove(r, c, Direction.DOWN)) {
-                    g2.drawLine(x, y + cellSize, x + cellSize, y + cellSize);
-                }
-                if (!maze.canMove(r, c, Direction.LEFT)) {
+                if (cell.hasWall(Direction.LEFT)) {
                     g2.drawLine(x, y, x, y + cellSize);
                 }
-                if (!maze.canMove(r, c, Direction.RIGHT)) {
+                if (c == cols - 1 && cell.hasWall(Direction.RIGHT)) {
                     g2.drawLine(x + cellSize, y, x + cellSize, y + cellSize);
+                }
+                if (r == rows - 1 && cell.hasWall(Direction.DOWN)) {
+                    g2.drawLine(x, y + cellSize, x + cellSize, y + cellSize);
                 }
             }
         }

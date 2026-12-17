@@ -106,7 +106,7 @@ public class MainMenuFrame extends JFrame {
         int size = level.getSize();
         int cellSize = Math.max(12, 520 / size);
 
-        // Langkah 4 nanti: maze dibuat kosong lalu dibentuk lewat animasi thread.
+        // Maze dibuat kosong; GameFrame membentuk labirinnya lewat animasi DFS.
         Maze maze = new Maze(size, size);
 
         GameFrame game = new GameFrame(username, level.name(), maze, cellSize);

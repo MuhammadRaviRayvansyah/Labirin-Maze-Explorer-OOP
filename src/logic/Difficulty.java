@@ -1,9 +1,8 @@
 package logic;
 
 /**
- * DIFFICULTY SEMENTARA milik B untuk tes MainMenuFrame.
- * Nanti DITIMPA oleh Difficulty.java asli dari A.
- * Kontrak yang dipakai B: nilai MUDAH, SEDANG, SULIT dan getSize() (ukuran grid sisi x sisi).
+ * Tingkat kesulitan permainan, menentukan ukuran grid (sisi x sisi).
+ * Ukuran ini usulan dan bisa diubah.
  */
 public enum Difficulty {
     MUDAH(10),
@@ -16,6 +15,7 @@ public enum Difficulty {
         this.size = size;
     }
 
+    /** Ukuran sisi grid (size x size). */
     public int getSize() {
         return size;
     }
