@@ -123,8 +123,6 @@ public class MainMenuFrame extends JFrame {
     }
 
     private void showLeaderboard() {
-        // TODO: ganti dengan new LeaderboardFrame().setVisible(true) setelah C selesai
-        JOptionPane.showMessageDialog(this, "Leaderboard belum tersedia.",
-                "Leaderboard", JOptionPane.INFORMATION_MESSAGE);
+        new LeaderboardFrame().setVisible(true);
     }
 }
