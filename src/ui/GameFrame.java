@@ -15,6 +15,10 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+
+import db.ScoreCalculator;
+import db.ScoreDAO;
 import logic.DFSMazeGenerator;
 import logic.Maze;
 
@@ -222,8 +226,29 @@ public class GameFrame extends JFrame {
         long ms = timer.stop();
         lblTime.setText("Waktu: " + formatTime(ms));
         int steps = gamePanel.getPlayer().getSteps();
+        final int skor = ScoreCalculator.hitung(gridRows, ms, steps);
+        final int waktu = (int) ms;
+        final int langkah = steps;
 
-        // TODO Langkah 5: hitung skor (ScoreCalculator) dan simpan (ScoreDAO.save lewat SwingWorker)
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() throws Exception {
+                new ScoreDAO().save(username, levelName, waktu, langkah, skor);
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                    JOptionPane.showMessageDialog(GameFrame.this,
+                            "Skor tidak tersimpan: database tidak dapat dihubungi.",
+                            "Peringatan", JOptionPane.WARNING_MESSAGE);
+                }
+            }
+        }.execute();
 
         String msg = "Selamat, " + username + "!\n\n"
                 + "Level   : " + levelName + "\n"
