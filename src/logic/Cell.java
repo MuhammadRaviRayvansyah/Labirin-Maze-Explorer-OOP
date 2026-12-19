@@ -14,8 +14,6 @@ public class Cell {
     private boolean wallLeft = true;
     private boolean wallRight = true;
 
-    private boolean visited = false;
-
     public Cell(int row, int col) {
         this.row = row;
         this.col = col;
@@ -83,13 +81,5 @@ public class Cell {
             case RIGHT: wallRight = wall;
                 break;
         }
-    }
-
-    public boolean isVisited() {
-        return visited;
-    }
-
-    public void setVisited(boolean visited) {
-        this.visited = visited;
     }
 }

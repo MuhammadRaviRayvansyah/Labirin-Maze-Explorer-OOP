@@ -14,47 +14,67 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
-import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
+import javax.swing.Timer;
 
 import db.ScoreCalculator;
 import db.ScoreDAO;
-import logic.DFSMazeGenerator;
 import logic.Maze;
+import logic.MazeCatalog;
+import logic.MazeMap;
+import logic.MazeParser;
 
+/**
+ * Jendela permainan Maze Explorer.
+ *
+ * Map yang dimainkan adalah map statis pilihan pemain ({@link MazeMap});
+ * tidak ada pembentukan labirin saat runtime. Sebelum bermain, hitung mundur
+ * 3-2-1 ditampilkan tanpa animasi, lalu kontrol dan timer aktif.
+ *
+ * Tombol di dalam permainan:
+ *  - "Ulang"  : pemain kembali ke start dan langkah direset, waktu TIDAK direset.
+ *  - "Keluar" : kembali ke menu utama.
+ *
+ * Setelah mencapai finish, modal hasil berisi:
+ *  - "Main Lagi" : lanjut ke map berikutnya pada tingkat kesulitan yang sama.
+ *  - "Ulang"     : ulangi map yang sama dengan timer baru.
+ *  - "Keluar"    : kembali ke menu utama.
+ */
 public class GameFrame extends JFrame {
     private static final String CARD_COUNTDOWN = "countdown";
     private static final String CARD_GAME = "game";
+    private static final int COUNTDOWN_FROM = 3;
+    private static final int COUNTDOWN_DELAY_MS = 1000;
 
     private final String username;
-    private final String levelName;
-    private final int gridRows;
-    private final int gridCols;
     private final int cellSize;
+
+    private MazeMap map;
+    private Maze maze;
+    private boolean roundFinished = false;
 
     private final JLabel lblTime = new JLabel("Waktu: 00:00.0");
     private final JLabel lblSteps = new JLabel("Langkah: 0");
+    private final JLabel lblMap = new JLabel();
 
     private final GamePanel gamePanel;
     private final GameTimer timer;
-    private Runnable onBackToMenu;
 
     private final CardLayout centerCards = new CardLayout();
     private final JPanel centerPanel = new JPanel(centerCards);
-    private final JLabel lblCountdown = new JLabel("3", SwingConstants.CENTER);
+    private final JLabel lblCountdown = new JLabel(String.valueOf(COUNTDOWN_FROM), SwingConstants.CENTER);
+    private final Timer countdownTimer;
+    private int countdownValue = COUNTDOWN_FROM;
+    private boolean countingDown = false;
 
-    private volatile boolean animating = true;
-    private volatile boolean windowClosed = false;
-    private volatile int roundId = 0;
-    private Thread animationThread;
-
-    public GameFrame(String username, String levelName, Maze maze, int cellSize) {
-        super("Maze Explorer - " + levelName);
+    public GameFrame(String username, MazeMap map, int cellSize) {
+        if (username == null || map == null) {
+            throw new IllegalArgumentException("Username dan map tidak boleh null");
+        }
         this.username = username;
-        this.levelName = levelName;
-        this.gridRows = maze.getRows();
-        this.gridCols = maze.getCols();
+        this.map = map;
         this.cellSize = cellSize;
+        this.maze = MazeParser.toMaze(map);
 
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
@@ -63,12 +83,16 @@ public class GameFrame extends JFrame {
         gamePanel.setOnFinish(this::handleFinish);
 
         timer = new GameTimer(ms -> lblTime.setText("Waktu: " + formatTime(ms)));
+        countdownTimer = new Timer(COUNTDOWN_DELAY_MS, e -> tickCountdown());
+
+        updateHeader();
 
         // --- bar atas ---
         JPanel top = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 6));
         top.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
         top.add(new JLabel("Pemain: " + username));
-        top.add(new JLabel("Level: " + levelName));
+        top.add(new JLabel("Level: " + map.getDifficulty().name()));
+        top.add(lblMap);
         top.add(lblTime);
         top.add(lblSteps);
 
@@ -81,15 +105,15 @@ public class GameFrame extends JFrame {
 
         // --- bar bawah: tombol ---
         JButton btnRestart = new JButton("Ulang");
-        JButton btnMenu = new JButton("Kembali ke Menu");
+        JButton btnExit = new JButton("Keluar");
         btnRestart.setFocusable(false);
-        btnMenu.setFocusable(false);
-        btnRestart.addActionListener(e -> restartGame());
-        btnMenu.addActionListener(e -> backToMenu());
+        btnExit.setFocusable(false);
+        btnRestart.addActionListener(e -> restartPressed());
+        btnExit.addActionListener(e -> backToMenu());
 
         JPanel bottom = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 8));
         bottom.add(btnRestart);
-        bottom.add(btnMenu);
+        bottom.add(btnExit);
 
         add(top, BorderLayout.NORTH);
         add(centerPanel, BorderLayout.CENTER);
@@ -98,8 +122,7 @@ public class GameFrame extends JFrame {
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosed(WindowEvent e) {
-                windowClosed = true;
-                stopAnimation();
+                stopCountdown();
                 timer.stop();
             }
         });
@@ -107,133 +130,105 @@ public class GameFrame extends JFrame {
         pack();
         setLocationRelativeTo(null);
 
-        // Maze masih kosong (semua dinding tertutup). Bentuk labirin lewat
-        // animasi thread; timer & kontrol baru aktif setelah selesai.
-        startMazeAnimation(maze);
+        startCountdown();
     }
 
-    /**
-     * Jalankan hitung mundur 3-2-1 sambil membentuk labirin secara tersembunyi
-     * di thread terpisah. Labirin baru ditampilkan setelah hitung mundur selesai.
-     */
-    private void startMazeAnimation(Maze maze) {
-        animating = true;
-        final int myRound = ++roundId;
+    private void updateHeader() {
+        setTitle("Maze Explorer - " + map.getDifficulty().name() + " - " + map.getLabel());
+        lblMap.setText("Map: " + map.getLabel());
+    }
+
+    // ---------- hitung mundur 3-2-1 ----------
+
+    /** Tampilkan kartu hitung mundur 3-2-1 (tanpa animasi labirin), lalu mulai bermain. */
+    private void startCountdown() {
+        stopCountdown();
+        countingDown = true;
+        countdownValue = COUNTDOWN_FROM;
+        lblCountdown.setText(String.valueOf(countdownValue));
         gamePanel.setControlsEnabled(false);
-        lblCountdown.setText("3");
         centerCards.show(centerPanel, CARD_COUNTDOWN);
-
-        final DFSMazeGenerator generator = new DFSMazeGenerator(maze);
-
-        animationThread = new Thread(() -> {
-            try {
-                for (int detik = 3; detik >= 1; detik--) {
-                    final int angka = detik;
-                    SwingUtilities.invokeLater(() -> {
-                        if (!windowClosed && myRound == roundId) {
-                            lblCountdown.setText(String.valueOf(angka));
-                        }
-                    });
-
-                    // Pakai waktu satu detik ini untuk menjalankan step() diam-diam.
-                    long batas = System.nanoTime() + 1_000_000_000L;
-                    while (!generator.isDone() && System.nanoTime() < batas) {
-                        generator.step();
-                        Thread.sleep(5);
-                    }
-                    long sisaMs = (batas - System.nanoTime()) / 1_000_000L;
-                    if (sisaMs > 0) {
-                        Thread.sleep(sisaMs);
-                    }
-                }
-
-                // Pastikan labirin selesai dibentuk sebelum ditampilkan.
-                while (!generator.step()) {
-                    // lanjut sampai selesai (tetap tersembunyi)
-                }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                return;
-            }
-
-            SwingUtilities.invokeLater(() -> {
-                if (windowClosed || myRound != roundId) {
-                    return;
-                }
-                animating = false;
-                centerCards.show(centerPanel, CARD_GAME);
-                gamePanel.repaint();
-                gamePanel.setControlsEnabled(true);
-                gamePanel.requestFocusInWindow();
-                timer.start();
-            });
-        }, "maze-animation");
-        animationThread.setDaemon(true);
-        animationThread.start();
+        countdownTimer.start();
     }
 
-    private void stopAnimation() {
-        roundId++;
-        animating = false;
-        Thread t = animationThread;
-        if (t != null) {
-            t.interrupt();
-            animationThread = null;
+    private void tickCountdown() {
+        countdownValue--;
+        if (countdownValue > 0) {
+            lblCountdown.setText(String.valueOf(countdownValue));
+            return;
         }
+        stopCountdown();
+        centerCards.show(centerPanel, CARD_GAME);
+        gamePanel.repaint();
+        gamePanel.setControlsEnabled(true);
+        gamePanel.requestFocusInWindow();
+        timer.start();
     }
 
-    /** Ronde baru: buat labirin acak baru lalu jalankan countdown + pembentukannya. */
-    private void startNewRound() {
-        stopAnimation();
+    private void stopCountdown() {
+        countingDown = false;
+        countdownTimer.stop();
+    }
+
+    // ---------- ronde & tombol ----------
+
+    /** Mulai ronde baru pada map tertentu dengan timer dari nol dan hitung mundur. */
+    private void startRound(MazeMap newMap) {
+        stopCountdown();
         timer.stop();
+        roundFinished = false;
         lblTime.setText("Waktu: 00:00.0");
         lblSteps.setText("Langkah: 0");
 
-        Maze mazeBaru = new Maze(gridRows, gridCols);
-        gamePanel.setMaze(mazeBaru);
-        startMazeAnimation(mazeBaru);
+        map = newMap;
+        maze = MazeParser.toMaze(newMap);
+        updateHeader();
+        gamePanel.setMaze(maze);
+        startCountdown();
     }
 
-    /** Dipakai MainMenuFrame untuk kembali ke menu. */
-    public void setOnBackToMenu(Runnable onBackToMenu) {
-        this.onBackToMenu = onBackToMenu;
+    /**
+     * Tombol "Ulang" di bar bawah.
+     * Saat permainan berjalan: reset pemain ke start dan langkah ke 0, waktu
+     * tetap berjalan (timer tidak disentuh). Saat ronde sudah selesai (modal
+     * ditutup tanpa memilih): ulangi map yang sama dari awal.
+     */
+    private void restartPressed() {
+        if (countingDown) {
+            return;
+        }
+        if (roundFinished) {
+            startRound(map);
+        } else {
+            gamePanel.resetGame();
+            updateSteps();
+            gamePanel.requestFocusInWindow();
+        }
+    }
+
+    private void backToMenu() {
+        stopCountdown();
+        timer.stop();
+        dispose(); // MainMenuFrame mendengarkan windowClosed lalu menampilkan menu lagi
     }
 
     private void updateSteps() {
         lblSteps.setText("Langkah: " + gamePanel.getPlayer().getSteps());
     }
 
-    private void restartGame() {
-        if (animating) {
-            return;
-        }
-        gamePanel.resetGame();
-        updateSteps();
-        lblTime.setText("Waktu: 00:00.0");
-        timer.start();
-    }
-
-    private void backToMenu() {
-        stopAnimation();
-        timer.stop();
-        dispose();
-        if (onBackToMenu != null) {
-            onBackToMenu.run();
-        }
-    }
-
     private void handleFinish() {
+        roundFinished = true;
         long ms = timer.stop();
         lblTime.setText("Waktu: " + formatTime(ms));
         int steps = gamePanel.getPlayer().getSteps();
-        final int skor = ScoreCalculator.hitung(gridRows, ms, steps);
+        final int skor = ScoreCalculator.hitung(maze.getRows(), ms, steps);
         final int waktu = (int) ms;
         final int langkah = steps;
 
         new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() throws Exception {
-                new ScoreDAO().save(username, levelName, waktu, langkah, skor);
+                new ScoreDAO().save(username, map.getDifficulty().name(), waktu, langkah, skor);
                 return null;
             }
 
@@ -251,20 +246,23 @@ public class GameFrame extends JFrame {
         }.execute();
 
         String msg = "Selamat, " + username + "!\n\n"
-                + "Level   : " + levelName + "\n"
+                + "Level   : " + map.getDifficulty().name() + "\n"
+                + "Map     : " + map.getLabel() + "\n"
                 + "Waktu   : " + formatTime(ms) + "\n"
                 + "Langkah : " + steps;
-        Object[] options = {"Main Lagi", "Kembali ke Menu"};
+        Object[] options = {"Main Lagi", "Ulang", "Keluar"};
         int choice = JOptionPane.showOptionDialog(this, msg, "Hasil Permainan",
                 JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,
                 null, options, options[0]);
 
         if (choice == 0) {
-            startNewRound();
+            startRound(MazeCatalog.next(map));
         } else if (choice == 1) {
+            startRound(map);
+        } else if (choice == 2) {
             backToMenu();
         }
-        // choice == -1 (dialog ditutup): diam di layar hasil, pemain bisa pakai tombol Ulang
+        // choice == -1 (dialog ditutup): tetap di layar hasil; tombol "Ulang" mengulang map ini.
     }
 
     /** Format milidetik menjadi mm:ss.t */

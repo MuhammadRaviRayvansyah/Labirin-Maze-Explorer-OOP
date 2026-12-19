@@ -3,7 +3,9 @@ package logic;
 /**
  * Representasi labirin berbentuk grid sel.
  * Titik start berada di pojok kiri atas (0, 0) dan finish di pojok kanan bawah
- * (rows - 1, cols - 1). Semua sel awalnya tertutup dinding di keempat sisinya.
+ * (rows - 1, cols - 1). Semua sel awalnya tertutup dinding di keempat sisinya;
+ * dinding dibuka lewat {@link #removeWall(Cell, Cell)} saat map statis disusun
+ * oleh {@link MazeParser}.
  */
 public class Maze {
     private final int rows;
@@ -90,14 +92,5 @@ public class Maze {
     /** True bila (row, col) adalah titik finish (pojok kanan bawah). */
     public boolean isFinish(int row, int col) {
         return row == rows - 1 && col == cols - 1;
-    }
-
-    /** Reset status visited semua sel (dipakai generator / pengujian). */
-    public void resetVisited() {
-        for (int r = 0; r < rows; r++) {
-            for (int c = 0; c < cols; c++) {
-                grid[r][c].setVisited(false);
-            }
-        }
     }
 }

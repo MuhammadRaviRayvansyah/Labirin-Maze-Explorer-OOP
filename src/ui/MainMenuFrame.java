@@ -20,7 +20,7 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import logic.Difficulty;
-import logic.Maze;
+import logic.MazeMap;
 
 public class MainMenuFrame extends JFrame {
     private final JTextField txtUsername = new JTextField(16);
@@ -103,14 +103,19 @@ public class MainMenuFrame extends JFrame {
         }
 
         Difficulty level = (Difficulty) cbLevel.getSelectedItem();
-        int size = level.getSize();
-        int cellSize = Math.max(12, 520 / size);
 
-        // Maze dibuat kosong; GameFrame membentuk labirinnya lewat animasi DFS.
-        Maze maze = new Maze(size, size);
+        // Pilih tingkat kesulitan -> muncul pilihan 3 map statis untuk level tersebut.
+        MapSelectionDialog mapDialog = new MapSelectionDialog(this, level);
+        mapDialog.setVisible(true);
+        MazeMap selectedMap = mapDialog.getSelectedMap();
+        if (selectedMap == null) {
+            return; // dibatalkan: tetap di menu utama
+        }
 
-        GameFrame game = new GameFrame(username, level.name(), maze, cellSize);
-        // menu muncul lagi saat jendela game ditutup (tombol Kembali ke Menu atau tombol X)
+        int cellSize = Math.max(12, 520 / level.getSize());
+
+        GameFrame game = new GameFrame(username, selectedMap, cellSize);
+        // menu muncul lagi saat jendela game ditutup (tombol Keluar atau tombol X)
         game.addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosed(WindowEvent e) {
