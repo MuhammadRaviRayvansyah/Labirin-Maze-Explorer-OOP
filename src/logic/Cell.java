@@ -2,7 +2,7 @@ package logic;
 
 /**
  * Satu sel pada grid labirin.
- * Menyimpan posisi (row, col), status empat dinding, dan status visited.
+ * Menyimpan posisi (row, col) dan status empat dinding.
  * Semua atribut private, diakses lewat getter/setter (encapsulation).
  */
 public class Cell {
@@ -25,38 +25,6 @@ public class Cell {
 
     public int getCol() {
         return col;
-    }
-
-    public boolean isWallUp() {
-        return wallUp;
-    }
-
-    public void setWallUp(boolean wallUp) {
-        this.wallUp = wallUp;
-    }
-
-    public boolean isWallDown() {
-        return wallDown;
-    }
-
-    public void setWallDown(boolean wallDown) {
-        this.wallDown = wallDown;
-    }
-
-    public boolean isWallLeft() {
-        return wallLeft;
-    }
-
-    public void setWallLeft(boolean wallLeft) {
-        this.wallLeft = wallLeft;
-    }
-
-    public boolean isWallRight() {
-        return wallRight;
-    }
-
-    public void setWallRight(boolean wallRight) {
-        this.wallRight = wallRight;
     }
 
     /** Cek apakah sel ini punya dinding pada arah tertentu. */

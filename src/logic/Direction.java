@@ -26,13 +26,4 @@ public enum Direction {
     public int getDCol() {
         return dCol;
     }
-
-    public Direction opposite() {
-        switch (this) {
-            case UP:    return DOWN;
-            case DOWN:  return UP;
-            case LEFT:  return RIGHT;
-            default:    return LEFT;
-        }
-    }
 }

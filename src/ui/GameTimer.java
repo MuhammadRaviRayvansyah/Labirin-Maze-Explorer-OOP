@@ -61,8 +61,4 @@ public class GameTimer {
         }
         return elapsedMillis;
     }
-
-    public long getElapsedMillis() {
-        return running ? (System.nanoTime() - startNanos) / 1_000_000L : elapsedMillis;
-    }
 }

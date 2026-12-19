@@ -38,14 +38,6 @@ public class Maze {
         return grid[row][col];
     }
 
-    public Cell getStartCell() {
-        return grid[0][0];
-    }
-
-    public Cell getFinishCell() {
-        return grid[rows - 1][cols - 1];
-    }
-
     /**
      * Membuka dinding di antara dua sel yang bertetangga (saling berbagi sisi).
      */

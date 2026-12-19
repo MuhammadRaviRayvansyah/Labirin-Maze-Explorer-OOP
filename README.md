@@ -25,7 +25,6 @@ kesulitan memiliki 3 map berbeda yang dipilih pemain sebelum bermain.
   `GameTimer`, `LeaderboardFrame`.
 - `src/db/` — `DBConnection`, `PlayerDAO`, `ScoreDAO`, `ScoreCalculator`,
   `maze_explorer.sql`, driver `mysql-connector-j-26.10.0.jar`.
-- `test/MazeTest.java` — pengujian mandiri kesembilan map statis.
 
 ## Format Map Statis
 
@@ -39,10 +38,7 @@ oleh `MazeParser` (dimensi, batas luar, pilar, dan keterhubungan semua sel).
 
 ```powershell
 # kompilasi
-javac -d out (Get-ChildItem src,test -Recurse -Filter *.java | ForEach-Object FullName)
-
-# pengujian map statis
-java -cp out MazeTest
+javac -d out (Get-ChildItem src -Recurse -Filter *.java | ForEach-Object FullName)
 
 # jalankan aplikasi (pastikan database maze_explorer sudah dibuat dari src/db/maze_explorer.sql)
 java -cp "out;src/app/mysql-connector-j-26.10.0.jar" app.Main

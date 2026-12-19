@@ -47,7 +47,6 @@ public class GameFrame extends JFrame {
     private static final int COUNTDOWN_DELAY_MS = 1000;
 
     private final String username;
-    private final int cellSize;
 
     private MazeMap map;
     private Maze maze;
@@ -73,7 +72,6 @@ public class GameFrame extends JFrame {
         }
         this.username = username;
         this.map = map;
-        this.cellSize = cellSize;
         this.maze = MazeParser.toMaze(map);
 
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
