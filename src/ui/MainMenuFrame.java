@@ -1,5 +1,7 @@
 package ui;
 
+import audio.Sound;
+import audio.SoundManager;
 import java.awt.Component;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
@@ -19,6 +21,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
+import javax.swing.Timer;
 import logic.Difficulty;
 import logic.MazeMap;
 
@@ -48,12 +51,18 @@ public class MainMenuFrame extends JFrame {
         JLabel title = new JLabel("MAZE EXPLORER", SwingConstants.CENTER);
         title.setFont(title.getFont().deriveFont(Font.BOLD, 26f));
 
+        cbLevel.addActionListener(e -> SoundManager.getInstance().play(Sound.CLICK));
+
         JButton btnStart = new JButton("Mulai");
         JButton btnLeaderboard = new JButton("Leaderboard");
         JButton btnExit = new JButton("Keluar");
+        SoundManager sounds = SoundManager.getInstance();
+        sounds.attachTyping(txtUsername);
+        sounds.attachClick(btnStart);
+        sounds.attachClick(btnLeaderboard);
         btnStart.addActionListener(e -> startGame());
         btnLeaderboard.addActionListener(e -> showLeaderboard());
-        btnExit.addActionListener(e -> System.exit(0));
+        btnExit.addActionListener(e -> exitApplication());
 
         JPanel buttons = new JPanel(new GridLayout(3, 1, 0, 8));
         buttons.add(btnStart);
@@ -129,5 +138,13 @@ public class MainMenuFrame extends JFrame {
 
     private void showLeaderboard() {
         new LeaderboardFrame().setVisible(true);
+    }
+
+    /** Putar bunyi klik dulu, beri jeda singkat agar terdengar, lalu keluar. */
+    private void exitApplication() {
+        SoundManager.getInstance().play(Sound.CLICK);
+        Timer exitTimer = new Timer(140, e -> System.exit(0));
+        exitTimer.setRepeats(false);
+        exitTimer.start();
     }
 }

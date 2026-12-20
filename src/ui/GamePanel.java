@@ -37,6 +37,7 @@ public class GamePanel extends JPanel {
     private boolean controlsEnabled = true;
     private Runnable onFinish;
     private Runnable onMove;
+    private Runnable onStep;
 
     public GamePanel(Maze maze, int cellSize) {
         this.cellSize = cellSize;
@@ -98,6 +99,11 @@ public class GamePanel extends JPanel {
         this.onMove = onMove;
     }
 
+    /** Dipanggil setiap kali pemain bergerak tapi belum mencapai finish (untuk suara langkah). */
+    public void setOnStep(Runnable onStep) {
+        this.onStep = onStep;
+    }
+
     // ---------- kontrol ----------
 
     private void setupKeyBindings() {
@@ -129,14 +135,19 @@ public class GamePanel extends JPanel {
         }
         if (player.move(d, maze)) {
             repaint();
+            boolean reachedFinish = maze.isFinish(player.getRow(), player.getCol());
             if (onMove != null) {
                 onMove.run();
             }
-            if (maze.isFinish(player.getRow(), player.getCol())) {
+            if (reachedFinish) {
                 controlsEnabled = false;
                 if (onFinish != null) {
                     onFinish.run();
                 }
+            } else if (onStep != null) {
+                // suara langkah tidak diputar pada langkah terakhir agar tidak
+                // bertabrakan dengan suara kemenangan
+                onStep.run();
             }
         }
     }

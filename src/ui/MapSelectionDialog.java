@@ -1,5 +1,7 @@
 package ui;
 
+import audio.Sound;
+import audio.SoundManager;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -52,6 +54,7 @@ public class MapSelectionDialog extends JDialog {
         }
 
         JButton btnCancel = new JButton("Batal");
+        SoundManager.getInstance().attachClick(btnCancel);
         btnCancel.addActionListener(e -> {
             selectedMap = null;
             dispose();
@@ -75,6 +78,7 @@ public class MapSelectionDialog extends JDialog {
     }
 
     private void choose(MazeMap map) {
+        SoundManager.getInstance().play(Sound.CLICK);
         selectedMap = map;
         dispose();
     }

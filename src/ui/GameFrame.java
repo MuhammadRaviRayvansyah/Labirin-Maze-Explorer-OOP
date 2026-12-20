@@ -17,6 +17,8 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingWorker;
 import javax.swing.Timer;
 
+import audio.Sound;
+import audio.SoundManager;
 import db.ScoreCalculator;
 import db.ScoreDAO;
 import logic.Maze;
@@ -78,6 +80,7 @@ public class GameFrame extends JFrame {
 
         gamePanel = new GamePanel(maze, cellSize);
         gamePanel.setOnMove(this::updateSteps);
+        gamePanel.setOnStep(() -> SoundManager.getInstance().playStep());
         gamePanel.setOnFinish(this::handleFinish);
 
         timer = new GameTimer(ms -> lblTime.setText("Waktu: " + formatTime(ms)));
@@ -106,6 +109,8 @@ public class GameFrame extends JFrame {
         JButton btnExit = new JButton("Keluar");
         btnRestart.setFocusable(false);
         btnExit.setFocusable(false);
+        SoundManager.getInstance().attachClick(btnRestart);
+        SoundManager.getInstance().attachClick(btnExit);
         btnRestart.addActionListener(e -> restartPressed());
         btnExit.addActionListener(e -> backToMenu());
 
@@ -122,6 +127,7 @@ public class GameFrame extends JFrame {
             public void windowClosed(WindowEvent e) {
                 stopCountdown();
                 timer.stop();
+                SoundManager.getInstance().stopMusicAndVictory();
             }
         });
 
@@ -144,6 +150,7 @@ public class GameFrame extends JFrame {
         countingDown = true;
         countdownValue = COUNTDOWN_FROM;
         lblCountdown.setText(String.valueOf(countdownValue));
+        SoundManager.getInstance().play(Sound.COUNTDOWN);
         gamePanel.setControlsEnabled(false);
         centerCards.show(centerPanel, CARD_COUNTDOWN);
         countdownTimer.start();
@@ -153,14 +160,17 @@ public class GameFrame extends JFrame {
         countdownValue--;
         if (countdownValue > 0) {
             lblCountdown.setText(String.valueOf(countdownValue));
+            SoundManager.getInstance().play(Sound.COUNTDOWN);
             return;
         }
         stopCountdown();
+        SoundManager.getInstance().play(Sound.COUNTDOWN_GO);
         centerCards.show(centerPanel, CARD_GAME);
         gamePanel.repaint();
         gamePanel.setControlsEnabled(true);
         gamePanel.requestFocusInWindow();
         timer.start();
+        SoundManager.getInstance().playMusic(Sound.BGM_GAMEPLAY);
     }
 
     private void stopCountdown() {
@@ -174,6 +184,7 @@ public class GameFrame extends JFrame {
     private void startRound(MazeMap newMap) {
         stopCountdown();
         timer.stop();
+        SoundManager.getInstance().stopMusicAndVictory();
         roundFinished = false;
         lblTime.setText("Waktu: 00:00.0");
         lblSteps.setText("Langkah: 0");
@@ -207,6 +218,7 @@ public class GameFrame extends JFrame {
     private void backToMenu() {
         stopCountdown();
         timer.stop();
+        SoundManager.getInstance().stopMusicAndVictory();
         dispose(); // MainMenuFrame mendengarkan windowClosed lalu menampilkan menu lagi
     }
 
@@ -217,6 +229,9 @@ public class GameFrame extends JFrame {
     private void handleFinish() {
         roundFinished = true;
         long ms = timer.stop();
+        SoundManager sounds = SoundManager.getInstance();
+        sounds.stopMusic();
+        sounds.play(Sound.VICTORY);
         lblTime.setText("Waktu: " + formatTime(ms));
         int steps = gamePanel.getPlayer().getSteps();
         final int skor = ScoreCalculator.hitung(maze.getRows(), ms, steps);
@@ -248,10 +263,8 @@ public class GameFrame extends JFrame {
                 + "Map     : " + map.getLabel() + "\n"
                 + "Waktu   : " + formatTime(ms) + "\n"
                 + "Langkah : " + steps;
-        Object[] options = {"Main Lagi", "Ulang", "Keluar"};
-        int choice = JOptionPane.showOptionDialog(this, msg, "Hasil Permainan",
-                JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,
-                null, options, options[0]);
+        int choice = ResultDialog.show(this, "Hasil Permainan", msg,
+                "Main Lagi", "Ulang", "Keluar");
 
         if (choice == 0) {
             startRound(MazeCatalog.next(map));

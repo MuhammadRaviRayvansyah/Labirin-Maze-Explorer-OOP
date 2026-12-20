@@ -5,6 +5,8 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 import java.awt.*;
+import audio.Sound;
+import audio.SoundManager;
 import db.ScoreDAO;
 import java.util.List;
 
@@ -72,12 +74,26 @@ public class LeaderboardFrame extends JFrame{
         add(bottom, BorderLayout.SOUTH);
 
         //actionlistener
+        SoundManager sounds = SoundManager.getInstance();
+        sounds.attachTyping(txtUsername);
+        sounds.attachClick(btnFilter);
+        sounds.attachClick(btnHistory);
+        sounds.attachClick(btnRefresh);
+        sounds.attachClick(btnClose);
         btnFilter.addActionListener(e -> { modeRiwayat = false; muatData(); });
-        cbLevel.addActionListener(e -> { modeRiwayat = false; muatData(); });
+        cbLevel.addActionListener(e -> {
+            sounds.play(Sound.CLICK);
+            modeRiwayat = false;
+            muatData();
+        });
         btnHistory.addActionListener(e -> { modeRiwayat = true; muatData(); });
         btnRefresh.addActionListener(e -> muatData());
         btnClose.addActionListener(e -> dispose());
-        txtUsername.addActionListener(e -> { modeRiwayat = true; muatData(); });
+        txtUsername.addActionListener(e -> {
+            sounds.play(Sound.CLICK);
+            modeRiwayat = true;
+            muatData();
+        });
 
         setSize(620, 440);
         setLocationRelativeTo(null);
