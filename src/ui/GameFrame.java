@@ -237,11 +237,13 @@ public class GameFrame extends JFrame {
         final int skor = ScoreCalculator.hitung(maze.getRows(), ms, steps);
         final int waktu = (int) ms;
         final int langkah = steps;
+        final int nomorMap = map.getNumber();
+    final String level = map.getDifficulty().name();
 
         new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() throws Exception {
-                new ScoreDAO().save(username, map.getDifficulty().name(), waktu, langkah, skor);
+                new ScoreDAO().save(username, level, nomorMap, waktu, langkah, skor);
                 return null;
             }
 

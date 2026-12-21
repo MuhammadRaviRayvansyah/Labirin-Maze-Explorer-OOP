@@ -14,15 +14,16 @@ public class LeaderboardFrame extends JFrame{
     private static final int LIMIT = 10;
     private ScoreDAO scoreDAO = new ScoreDAO();
     private JComboBox<String> cbLevel = new JComboBox<>(
-        new String[]{"SEMUA", "MUDAH", "SEDANG", "SULIT"}
+        new String[]{"MUDAH", "SEDANG", "SULIT"}
     );
+    private JComboBox<String> cbMap = new JComboBox<>(new String[]{"1", "2", "3"});
     private JTextField txtUsername = new JTextField(14);
     private JButton btnFilter = new JButton("Terapkan");
     private JButton btnHistory = new JButton("Riwayat Pemain");
     private JButton btnRefresh = new JButton("Refresh");
     private JButton btnClose = new JButton("Tutup");
     private String[] column = {
-        "Peringkat / No", "Nama", "Level", "Waktu", "Langkah", "Skor"
+        "Peringkat / No", "Nama", "Level", "Map", "Waktu", "Langkah", "Skor"
     };
 
     private DefaultTableModel model = new DefaultTableModel(column, 0){
@@ -43,6 +44,8 @@ public class LeaderboardFrame extends JFrame{
         JPanel top = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 8));
         top.add(new JLabel("Level:"));
         top.add(cbLevel);
+        top.add(new JLabel("Map:"));
+        top.add(cbMap);
         top.add(btnFilter);
         top.add(new JLabel("Username: "));
         top.add(txtUsername);
@@ -54,7 +57,7 @@ public class LeaderboardFrame extends JFrame{
         table.getTableHeader().setReorderingAllowed(false);
         DefaultTableCellRenderer tengah = new DefaultTableCellRenderer();
         tengah.setHorizontalAlignment(SwingConstants.CENTER);
-        for (int i : new int[]{0, 2, 3, 4, 5}) {
+        for (int i : new int[]{0, 2, 3, 4, 5, 6}) {
             table.getColumnModel().getColumn(i).setCellRenderer(tengah);
         }
         JScrollPane scroll = new JScrollPane(table);
@@ -81,6 +84,7 @@ public class LeaderboardFrame extends JFrame{
         sounds.attachClick(btnRefresh);
         sounds.attachClick(btnClose);
         btnFilter.addActionListener(e -> { modeRiwayat = false; muatData(); });
+        cbMap.addActionListener(e -> { sounds.play(Sound.CLICK); modeRiwayat = false; muatData(); });
         cbLevel.addActionListener(e -> {
             sounds.play(Sound.CLICK);
             modeRiwayat = false;
@@ -95,7 +99,7 @@ public class LeaderboardFrame extends JFrame{
             muatData();
         });
 
-        setSize(620, 440);
+        setSize(780, 440);
         setLocationRelativeTo(null);
         muatData();
     }
@@ -104,6 +108,7 @@ public class LeaderboardFrame extends JFrame{
         final boolean riwayat = modeRiwayat;
         final String level = (String) cbLevel.getSelectedItem();
         final String nama = txtUsername.getText().trim();
+        final int nomorMap = cbMap.getSelectedIndex() + 1;
 
         if (riwayat && nama.isEmpty()) {
             model.setRowCount(0);
@@ -118,7 +123,7 @@ public class LeaderboardFrame extends JFrame{
             @Override
             protected List<Object[]> doInBackground() throws Exception {
                 return riwayat ? scoreDAO.getHistory(nama)
-                               : scoreDAO.getTopScores(level, LIMIT);
+                               : scoreDAO.getTopScores(level, nomorMap, LIMIT);
             }
 
             @Override
@@ -134,7 +139,7 @@ public class LeaderboardFrame extends JFrame{
                                 : "Belum ada skor.");
                     } else {
                         labelStatus.setText(riwayat ? "Riwayat: " + nama
-                                                  : "Top " + LIMIT + " - " + level);
+                                                  : "Top " + LIMIT + " - " + level + " - Map " + nomorMap);
                     }
                 } catch (Exception ex) {
                     model.setRowCount(0);
@@ -151,9 +156,10 @@ public class LeaderboardFrame extends JFrame{
                 r[0],
                 r[1],
                 r[2],
-                GameFrame.formatTime((Integer) r[3]),
-                r[4],
-                r[5]
+                r[3] == null ? "-" : r[3],
+                GameFrame.formatTime((Integer) r[4]),
+                r[5],
+                r[6]
             });
         }
     }
