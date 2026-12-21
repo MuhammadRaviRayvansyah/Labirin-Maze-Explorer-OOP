@@ -99,6 +99,7 @@ public class LeaderboardFrame extends JFrame{
             muatData();
         });
 
+        setResizable(false);
         setSize(780, 440);
         setLocationRelativeTo(null);
         muatData();

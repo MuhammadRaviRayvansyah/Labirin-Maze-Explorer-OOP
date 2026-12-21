@@ -131,6 +131,7 @@ public class GameFrame extends JFrame {
             }
         });
 
+        setResizable(false);
         pack();
         setLocationRelativeTo(null);
 
